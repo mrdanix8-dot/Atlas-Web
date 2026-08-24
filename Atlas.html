@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Atlas — Explora el Mundo</title>
+  <link rel="stylesheet" href="Atlas.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <!-- Leaflet for interactive map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+
+  <!-- ───────────── LOGIN SCREEN ───────────── -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-bg">
+      <div class="login-globe"></div>
+      <div class="login-orb login-orb--1"></div>
+      <div class="login-orb login-orb--2"></div>
+    </div>
+    <div class="login-card">
+      <div class="login-logo">
+        <span class="login-logo-icon">🌍</span>
+        <span class="login-logo-text">Atlas</span>
+      </div>
+      <p class="login-tagline">Explora el mundo, aprende sin límites</p>
+
+      <!-- Tabs -->
+      <div class="login-tabs">
+        <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Iniciar Sesión</button>
+        <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Crear Cuenta</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="form-login" class="auth-form active">
+        <div class="input-group">
+          <span class="input-icon">👤</span>
+          <input type="text" id="login-user" placeholder="Usuario o correo" autocomplete="username"/>
+        </div>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="login-pass" placeholder="Contraseña" autocomplete="current-password"/>
+        </div>
+        <p id="login-error" class="form-error"></p>
+        <button class="btn-primary" onclick="handleLogin()">Entrar al Atlas</button>
+        <button class="btn-guest" onclick="enterAsGuest()">Continuar como invitado →</button>
+      </div>
+
+      <!-- Signup Form -->
+      <div id="form-signup" class="auth-form">
+        <div class="input-group">
+          <span class="input-icon">👤</span>
+          <input type="text" id="signup-name" placeholder="Nombre completo"/>
+        </div>
+        <div class="input-group">
+          <span class="input-icon">✉️</span>
+          <input type="email" id="signup-email" placeholder="Correo electrónico"/>
+        </div>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="signup-pass" placeholder="Contraseña (mín. 6 caracteres)"/>
+        </div>
+        <p id="signup-error" class="form-error"></p>
+        <button class="btn-primary" onclick="handleSignup()">Crear mi cuenta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── MAIN APP ───────────── -->
+  <div id="app" class="app hidden">
+
+    <!-- TOP NAV -->
+    <nav class="navbar">
+      <div class="nav-brand">
+        <span class="nav-logo">🌍</span>
+        <span class="nav-name">Atlas</span>
+      </div>
+      <div class="nav-links">
+        <a class="nav-link active" onclick="showSection('map')" data-section="map">Mapa</a>
+        <a class="nav-link" onclick="showSection('countries')" data-section="countries">Países</a>
+        <a class="nav-link" onclick="showSection('quiz')" data-section="quiz">Quiz</a>
+      </div>
+      <div class="nav-right">
+        <div class="search-bar">
+          <input type="text" id="global-search" placeholder="Buscar país..." oninput="searchCountries(this.value)" autocomplete="off"/>
+          <span class="search-icon">🔍</span>
+          <div id="search-dropdown" class="search-dropdown hidden"></div>
+        </div>
+        <div class="user-chip" id="user-chip">
+          <span id="user-avatar" class="user-avatar">G</span>
+          <span id="user-name-display">Invitado</span>
+        </div>
+        <button class="btn-logout" onclick="logout()">Salir</button>
+      </div>
+    </nav>
+
+    <!-- ── MAP SECTION ── -->
+    <section id="section-map" class="section active">
+      <div class="map-layout">
+        <div class="map-sidebar">
+          <h2 class="sidebar-title">Continentes</h2>
+          <div class="continent-pills">
+            <button class="pill active" onclick="filterContinent('all', this)">🌐 Todos</button>
+            <button class="pill" onclick="filterContinent('América del Norte', this)">🌎 N. América</button>
+            <button class="pill" onclick="filterContinent('América del Sur', this)">🌎 S. América</button>
+            <button class="pill" onclick="filterContinent('Europa', this)">🌍 Europa</button>
+            <button class="pill" onclick="filterContinent('Asia', this)">🌏 Asia</button>
+            <button class="pill" onclick="filterContinent('África', this)">🌍 África</button>
+            <button class="pill" onclick="filterContinent('Oceanía', this)">🌏 Oceanía</button>
+          </div>
+          <h2 class="sidebar-title" style="margin-top:1.5rem">Países</h2>
+          <div id="country-list" class="country-list"></div>
+        </div>
+        <div class="map-container">
+          <div id="map"></div>
+          <div id="map-tooltip" class="map-tooltip hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── COUNTRIES SECTION ── -->
+    <section id="section-countries" class="section hidden">
+      <div class="countries-header">
+        <h1 class="section-heading">Explorar Países</h1>
+        <p class="section-sub">Selecciona un país para ver su información detallada</p>
+      </div>
+      <div id="country-grid" class="country-grid"></div>
+      <!-- Country detail panel -->
+      <div id="country-panel" class="country-panel hidden">
+        <button class="panel-close" onclick="closePanel()">✕ Volver</button>
+        <div id="panel-content"></div>
+      </div>
+    </section>
+
+    <!-- ── QUIZ SECTION ── -->
+    <section id="section-quiz" class="section hidden">
+      <div class="quiz-container">
+        <div id="quiz-start" class="quiz-card">
+          <div class="quiz-icon">🧠</div>
+          <h2>Quiz de Geografía</h2>
+          <p>Pon a prueba cuánto sabes del mundo. 10 preguntas sobre capitales, geografía, culturas e historia.</p>
+          <div class="quiz-stats-row">
+            <div class="quiz-stat">
+              <span id="hs-display">0</span>
+              <label>Mejor puntaje</label>
+            </div>
+            <div class="quiz-stat">
+              <span>10</span>
+              <label>Preguntas</label>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="startQuiz()">Comenzar Quiz</button>
+        </div>
+
+        <div id="quiz-game" class="quiz-card hidden">
+          <div class="quiz-progress-row">
+            <span id="q-counter">1 / 10</span>
+            <div class="quiz-progress-bar"><div id="quiz-bar" class="quiz-bar-fill"></div></div>
+            <span id="q-score">0 pts</span>
+          </div>
+          <p id="q-category" class="q-category"></p>
+          <h3 id="q-text" class="q-text"></h3>
+          <div id="q-options" class="q-options"></div>
+          <p id="q-feedback" class="q-feedback"></p>
+        </div>
+
+        <div id="quiz-result" class="quiz-card hidden">
+          <div class="quiz-icon" id="result-emoji">🎉</div>
+          <h2 id="result-title">¡Bien hecho!</h2>
+          <p id="result-desc"></p>
+          <div class="result-score-big" id="result-score"></div>
+          <div class="quiz-stats-row">
+            <div class="quiz-stat"><span id="r-correct">0</span><label>Correctas</label></div>
+            <div class="quiz-stat"><span id="r-wrong">0</span><label>Incorrectas</label></div>
+            <div class="quiz-stat"><span id="r-hs">0</span><label>Mejor puntaje</label></div>
+          </div>
+          <button class="btn-primary" onclick="startQuiz()">Jugar de nuevo</button>
+          <button class="btn-outline" onclick="showSection('countries')">Ver países</button>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /app -->
+
+  <script src="Atlas.js"></script>
+</body>
+</html>
